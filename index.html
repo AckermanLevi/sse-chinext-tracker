@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>近20年上证指数与「上证指数 − 创业板指」动态追踪</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tab-btn { transition: all 0.15s ease; }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <header class="mb-6">
+      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+            近20年上证指数与「上证指数 − 创业板指」动态对比
+          </h1>
+          <p id="subtitle-meta" class="text-sm text-slate-500 mt-1">
+            正在加载最新行情数据…
+          </p>
+        </div>
+        <span id="unit-badge" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-slate-200/70 text-slate-700 w-fit">
+          单位：指数点
+        </span>
+      </div>
+    </header>
+
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-5">
+      <div class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-sm">
+        <div class="text-xs font-medium text-slate-500">最新上证指数 (000001.SS)</div>
+        <div id="kpi-sse" class="text-xl sm:text-2xl font-bold text-[#1B4F72] mt-1 tabular-nums">—</div>
+        <div id="kpi-sse-date" class="text-xs text-slate-400 mt-1">—</div>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-sm">
+        <div class="text-xs font-medium text-slate-500">最新创业板指 (399006.SZ)</div>
+        <div id="kpi-cyb" class="text-xl sm:text-2xl font-bold text-slate-700 mt-1 tabular-nums">—</div>
+        <div id="kpi-cyb-date" class="text-xs text-slate-400 mt-1">—</div>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-sm">
+        <div id="kpi-metric-title" class="text-xs font-medium text-slate-500">最新点位差额 (上证 − 创业板)</div>
+        <div id="kpi-diff" class="text-xl sm:text-2xl font-bold text-[#D9534F] mt-1 tabular-nums">—</div>
+        <div id="kpi-diff-sub" class="text-xs text-slate-400 mt-1">—</div>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-sm">
+        <div id="kpi-ext-title" class="text-xs font-medium text-slate-500">所选区间差额极值</div>
+        <div id="kpi-range-ext" class="text-sm sm:text-base font-semibold text-slate-800 mt-1.5 tabular-nums">—</div>
+        <div id="kpi-range-dates" class="text-xs text-slate-400 mt-1">—</div>
+      </div>
+    </section>
+
+    <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-6">
+      <div class="flex flex-col gap-3 pb-4 mb-4 border-b border-slate-100">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div class="inline-flex items-center p-1 rounded-xl bg-slate-100 w-fit" role="group" aria-label="视图模式">
+            <button type="button" data-mode="diff" class="mode-btn tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-900 shadow-sm">
+              点位与差额
+            </button>
+            <button type="button" data-mode="ratio" class="mode-btn tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900">
+              上证 / 创业板比值
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="时间范围">
+            <button type="button" data-range="20y" class="range-btn tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-900 text-white">
+              近20年
+            </button>
+            <button type="button" data-range="2010" class="range-btn tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 text-slate-600 hover:bg-slate-200">
+              2010年至今
+            </button>
+            <button type="button" data-range="10y" class="range-btn tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 text-slate-600 hover:bg-slate-200">
+              近10年
+            </button>
+            <button type="button" data-range="5y" class="range-btn tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 text-slate-600 hover:bg-slate-200">
+              近5年
+            </button>
+            <button type="button" data-range="1y" class="range-btn tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 text-slate-600 hover:bg-slate-200">
+              近1年
+            </button>
+          </div>
+        </div>
+
+        <div id="diff-toggles" class="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <input type="checkbox" id="toggle-sse" checked class="rounded border-slate-300 text-[#1B4F72] focus:ring-[#1B4F72]" />
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#1B4F72]"></span>
+            <span class="text-slate-700 font-medium">上证指数</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <input type="checkbox" id="toggle-diff" checked class="rounded border-slate-300 text-[#D9534F] focus:ring-[#D9534F]" />
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#D9534F]"></span>
+            <span class="text-slate-700 font-medium">上证 − 创业板差额</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <input type="checkbox" id="toggle-zero" checked class="rounded border-slate-300 text-slate-500 focus:ring-slate-400" />
+            <span class="text-slate-600">零轴基准线</span>
+          </label>
+        </div>
+
+        <div id="ratio-toggles" class="hidden flex flex-wrap items-center gap-3 text-xs sm:text-sm">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <input type="checkbox" id="toggle-ratio-mean" checked class="rounded border-slate-300 text-amber-600 focus:ring-amber-500" />
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+            <span class="text-slate-700 font-medium">区间历史均值线</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <input type="checkbox" id="toggle-ratio-one" checked class="rounded border-slate-300 text-slate-500 focus:ring-slate-400" />
+            <span class="text-slate-600">1.0 等值基准线</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="relative h-80 sm:h-[460px] w-full">
+        <canvas id="indexChart"></canvas>
+      </div>
+
+      <div class="mt-4 pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-400">
+        <span id="footer-source">数据来源：./data/indices.json（每日收盘后由 GitHub Actions 自动更新）</span>
+        <span>提示：悬停或触控折线可锁定日期数值</span>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const FALLBACK_RECORDS = [{"date": "2006-11-24", "sse": 2050.81, "cyb": null}, {"date": "2007-02-02", "sse": 2673.21, "cyb": null}, {"date": "2007-04-27", "sse": 3759.87, "cyb": null}, {"date": "2007-07-06", "sse": 3781.35, "cyb": null}, {"date": "2007-09-14", "sse": 5312.18, "cyb": null}, {"date": "2007-12-07", "sse": 5091.76, "cyb": null}, {"date": "2008-02-15", "sse": 4497.13, "cyb": null}, {"date": "2008-04-30", "sse": 3693.11, "cyb": null}, {"date": "2008-07-11", "sse": 2856.63, "cyb": null}, {"date": "2008-09-19", "sse": 2075.09, "cyb": null}, {"date": "2008-12-12", "sse": 1954.21, "cyb": null}, {"date": "2009-02-27", "sse": 2082.85, "cyb": null}, {"date": "2009-05-08", "sse": 2622.7, "cyb": null}, {"date": "2009-07-24", "sse": 3370.11, "cyb": null}, {"date": "2009-10-02", "sse": 2779.43, "cyb": null}, {"date": "2009-12-18", "sse": 3113.89, "cyb": null}, {"date": "2010-02-26", "sse": 3051.94, "cyb": null}, {"date": "2010-05-07", "sse": 2688.38, "cyb": null}, {"date": "2010-06-04", "sse": 2553.59, "cyb": 1027.68}, {"date": "2010-08-06", "sse": 2658.39, "cyb": 1011.39}, {"date": "2010-09-30", "sse": 2655.66, "cyb": 942.54}, {"date": "2010-12-03", "sse": 2842.43, "cyb": 1157.94}, {"date": "2011-01-28", "sse": 2752.75, "cyb": 1020.94}, {"date": "2011-04-01", "sse": 2967.41, "cyb": 1015.08}, {"date": "2011-05-27", "sse": 2709.95, "cyb": 822.94}, {"date": "2011-07-29", "sse": 2701.73, "cyb": 913.28}, {"date": "2011-09-30", "sse": 2425.91, "cyb": 791.13}, {"date": "2011-12-02", "sse": 2360.66, "cyb": 829.18}, {"date": "2012-02-03", "sse": 2330.41, "cyb": 680.05}, {"date": "2012-03-30", "sse": 2262.79, "cyb": 678.52}, {"date": "2012-06-01", "sse": 2373.44, "cyb": 734.26}, {"date": "2012-07-27", "sse": 2128.76, "cyb": 703.58}, {"date": "2012-09-28", "sse": 2086.17, "cyb": 689.64}, {"date": "2012-11-30", "sse": 2056.7, "cyb": 606.77}, {"date": "2013-01-25", "sse": 2291.3, "cyb": 762.85}, {"date": "2013-03-29", "sse": 2323.86, "cyb": 866.46}, {"date": "2013-05-24", "sse": 2288.53, "cyb": 1073.78}, {"date": "2013-07-26", "sse": 2010.85, "cyb": 1158.35}, {"date": "2013-09-27", "sse": 2192.48, "cyb": 1323.76}, {"date": "2013-11-22", "sse": 2196.38, "cyb": 1295.07}, {"date": "2014-01-24", "sse": 2009.69, "cyb": 1484.43}, {"date": "2014-03-21", "sse": 2047.62, "cyb": 1419.84}, {"date": "2014-05-23", "sse": 2030.12, "cyb": 1296.0}, {"date": "2014-07-18", "sse": 2059.07, "cyb": 1305.92}, {"date": "2014-09-19", "sse": 2348.27, "cyb": 1499.12}, {"date": "2014-11-21", "sse": 2578.56, "cyb": 1504.83}, {"date": "2015-01-16", "sse": 3376.5, "cyb": 1639.56}, {"date": "2015-03-20", "sse": 3476.89, "cyb": 2213.77}, {"date": "2015-05-15", "sse": 4308.69, "cyb": 3145.34}, {"date": "2015-07-17", "sse": 3802.51, "cyb": 2783.32}, {"date": "2015-09-11", "sse": 3200.23, "cyb": 2060.51}, {"date": "2015-11-13", "sse": 3545.18, "cyb": 2710.16}, {"date": "2016-01-15", "sse": 3144.62, "cyb": 2112.9}, {"date": "2016-03-11", "sse": 2810.31, "cyb": 1934.87}, {"date": "2016-05-13", "sse": 2827.11, "cyb": 2025.22}, {"date": "2016-07-08", "sse": 3029.06, "cyb": 2239.0}, {"date": "2016-09-09", "sse": 3078.85, "cyb": 2202.97}, {"date": "2016-11-11", "sse": 3181.46, "cyb": 2146.58}, {"date": "2017-01-13", "sse": 3112.76, "cyb": 1899.94}, {"date": "2017-03-17", "sse": 3237.45, "cyb": 1949.66}, {"date": "2017-05-12", "sse": 3083.51, "cyb": 1774.63}, {"date": "2017-07-14", "sse": 3222.42, "cyb": 1745.57}, {"date": "2017-09-08", "sse": 3365.24, "cyb": 1885.27}, {"date": "2017-11-17", "sse": 3382.91, "cyb": 1833.9}, {"date": "2018-01-12", "sse": 3476.2, "cyb": 1785.71}, {"date": "2018-03-16", "sse": 3269.88, "cyb": 1821.32}, {"date": "2018-05-18", "sse": 3193.3, "cyb": 1836.75}, {"date": "2018-07-13", "sse": 2831.18, "cyb": 1618.46}, {"date": "2018-09-14", "sse": 2681.64, "cyb": 1366.57}, {"date": "2018-11-16", "sse": 2679.11, "cyb": 1403.28}, {"date": "2019-01-18", "sse": 2596.01, "cyb": 1269.5}, {"date": "2019-03-29", "sse": 3076.24, "cyb": 1693.55}, {"date": "2019-05-24", "sse": 2852.99, "cyb": 1443.75}, {"date": "2019-07-26", "sse": 2944.54, "cyb": 1561.86}, {"date": "2019-09-20", "sse": 3006.45, "cyb": 1705.05}, {"date": "2019-11-22", "sse": 2885.29, "cyb": 1679.8}, {"date": "2020-01-17", "sse": 2967.7, "cyb": 1932.51}, {"date": "2020-03-27", "sse": 2784.94, "cyb": 1903.88}, {"date": "2020-05-29", "sse": 2852.35, "cyb": 2086.67}, {"date": "2020-07-24", "sse": 3259.16, "cyb": 2627.84}, {"date": "2020-09-25", "sse": 3219.42, "cyb": 2540.43}, {"date": "2020-11-20", "sse": 3387.32, "cyb": 2667.09}, {"date": "2021-01-22", "sse": 3474.76, "cyb": 3358.24}, {"date": "2021-03-19", "sse": 3426.42, "cyb": 2671.52}, {"date": "2021-05-21", "sse": 3580.51, "cyb": 3113.26}, {"date": "2021-07-23", "sse": 3550.4, "cyb": 3469.87}, {"date": "2021-09-17", "sse": 3606.11, "cyb": 3193.26}, {"date": "2021-11-19", "sse": 3560.37, "cyb": 3418.96}, {"date": "2022-01-14", "sse": 3526.77, "cyb": 3119.41}, {"date": "2022-03-25", "sse": 3212.24, "cyb": 2637.94}, {"date": "2022-05-20", "sse": 3139.35, "cyb": 2417.35}, {"date": "2022-07-22", "sse": 3239.57, "cyb": 2737.31}, {"date": "2022-09-23", "sse": 3088.37, "cyb": 2303.91}, {"date": "2022-11-25", "sse": 3149.36, "cyb": 2309.36}, {"date": "2023-02-03", "sse": 3263.41, "cyb": 2580.11}, {"date": "2023-03-31", "sse": 3320.51, "cyb": 2399.5}, {"date": "2023-06-02", "sse": 3230.07, "cyb": 2233.27}, {"date": "2023-07-28", "sse": 3281.63, "cyb": 2219.54}, {"date": "2023-09-28", "sse": 3110.48, "cyb": 2003.91}, {"date": "2023-12-08", "sse": 2969.56, "cyb": 1892.18}, {"date": "2024-02-02", "sse": 2875.93, "cyb": 1550.37}, {"date": "2024-04-12", "sse": 3019.47, "cyb": 1762.88}, {"date": "2024-06-07", "sse": 3031.17, "cyb": 1781.07}, {"date": "2024-08-09", "sse": 2862.19, "cyb": 1595.64}, {"date": "2024-10-11", "sse": 3217.74, "cyb": 2100.87}, {"date": "2024-12-06", "sse": 3404.08, "cyb": 2267.06}, {"date": "2025-02-07", "sse": 3303.67, "cyb": 2174.35}, {"date": "2025-04-03", "sse": 3342.01, "cyb": 2065.4}, {"date": "2025-06-06", "sse": 3385.36, "cyb": 2039.44}, {"date": "2025-08-01", "sse": 3607.38, "cyb": 2322.63}, {"date": "2025-09-30", "sse": 3882.78, "cyb": 3238.16}, {"date": "2025-12-05", "sse": 3902.81, "cyb": 3109.3}, {"date": "2026-01-30", "sse": 4117.95, "cyb": 3346.36}, {"date": "2026-04-10", "sse": 3986.22, "cyb": 3448.79}, {"date": "2026-06-05", "sse": 4027.74, "cyb": 3957.94}, {"date": "2026-08-07", "sse": 3940.04, "cyb": 3563.12}, {"date": "2026-09-30", "sse": 3842.19, "cyb": 3135.28}, {"date": "2026-11-24", "sse": 3542.82, "cyb": 2283.39}];
+
+    let fullData = [];
+    let currentMode = 'diff';
+    let currentRange = '20y';
+    let showSSE = true;
+    let showDiff = true;
+    let showZero = true;
+    let showRatioMean = true;
+    let showRatioOne = true;
+    let chartInstance = null;
+
+    const crosshairPlugin = {
+      id: 'crosshairLine',
+      afterDatasetsDraw(chart) {
+        const { ctx, tooltip, chartArea: { top, bottom } } = chart;
+        if (tooltip && tooltip.getActiveElements().length > 0) {
+          const x = tooltip.getActiveElements()[0].element.x;
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(x, top);
+          ctx.lineTo(x, bottom);
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = 'rgba(100, 116, 139, 0.45)';
+          ctx.setLineDash([4, 4]);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+    };
+
+    function enrichRecords(rawRecords) {
+      return rawRecords.map(r => {
+        const sse = r.sse !== null && r.sse !== undefined ? Number(r.sse.toFixed(2)) : null;
+        const cyb = r.cyb !== null && r.cyb !== undefined ? Number(r.cyb.toFixed(2)) : null;
+        const diff = sse !== null && cyb !== null ? Number((sse - cyb).toFixed(2)) : null;
+        const ratio = sse !== null && cyb !== null && cyb > 0 ? Number((sse / cyb).toFixed(4)) : null;
+        return { date: r.date, sse, cyb, diff, ratio };
+      });
+    }
+
+    function shiftYears(dateStr, years) {
+      const d = new Date(dateStr + 'T00:00:00Z');
+      d.setUTCFullYear(d.getUTCFullYear() - years);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function getFilteredData(range, mode) {
+      if (!fullData.length) return [];
+      const latestDate = fullData[fullData.length - 1].date;
+      let base = fullData;
+      if (mode === 'ratio' && range === '20y') {
+        base = fullData.filter(d => d.ratio !== null);
+      }
+      if (range === '2010') return base.filter(d => d.date >= '2010-06-01');
+      if (range === '10y') return base.filter(d => d.date >= shiftYears(latestDate, 10));
+      if (range === '5y') return base.filter(d => d.date >= shiftYears(latestDate, 5));
+      if (range === '1y') return base.filter(d => d.date >= shiftYears(latestDate, 1));
+      return base;
+    }
+
+    function fmtNum(val, signed = false) {
+      if (val === null || val === undefined || Number.isNaN(val)) return '—';
+      const absStr = Math.abs(val).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (signed) return (val >= 0 ? '+' : '−') + absStr;
+      return val.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function updateKPIs(data) {
+      if (!data.length) return;
+      const latest = data[data.length - 1];
+      document.getElementById('kpi-sse').textContent = fmtNum(latest.sse);
+      document.getElementById('kpi-sse-date').textContent = `日期：${latest.date}`;
+
+      document.getElementById('kpi-cyb').textContent = fmtNum(latest.cyb);
+      document.getElementById('kpi-cyb-date').textContent = `日期：${latest.date}`;
+
+      if (currentMode === 'diff') {
+        document.getElementById('unit-badge').textContent = '单位：指数点';
+        document.getElementById('kpi-metric-title').textContent = '最新点位差额 (上证 − 创业板)';
+        document.getElementById('kpi-diff').className = 'text-xl sm:text-2xl font-bold text-[#D9534F] mt-1 tabular-nums';
+        document.getElementById('kpi-diff').textContent = fmtNum(latest.diff, true);
+        document.getElementById('kpi-diff-sub').textContent = latest.diff === null ? '—' : (latest.diff >= 0 ? '上证领先创业板指' : '创业板指领先上证');
+
+        document.getElementById('kpi-ext-title').textContent = '所选区间差额极值';
+        const validDiffs = data.filter(d => d.diff !== null);
+        if (validDiffs.length > 0) {
+          let maxItem = validDiffs[0];
+          let minItem = validDiffs[0];
+          for (const item of validDiffs) {
+            if (item.diff > maxItem.diff) maxItem = item;
+            if (item.diff < minItem.diff) minItem = item;
+          }
+          document.getElementById('kpi-range-ext').textContent =
+            `高 ${fmtNum(maxItem.diff, true)} / 低 ${fmtNum(minItem.diff, true)}`;
+          document.getElementById('kpi-range-dates').textContent = `${maxItem.date} · ${minItem.date}`;
+        }
+      } else {
+        document.getElementById('unit-badge').textContent = '单位：相对比值 (倍)';
+        document.getElementById('kpi-metric-title').textContent = '最新比值 (上证 / 创业板)';
+        document.getElementById('kpi-diff').className = 'text-xl sm:text-2xl font-bold text-[#0F766E] mt-1 tabular-nums';
+        document.getElementById('kpi-diff').textContent = latest.ratio !== null ? `${latest.ratio.toFixed(2)}x` : '—';
+
+        const validRatios = data.filter(d => d.ratio !== null);
+        if (validRatios.length > 0 && latest.ratio !== null) {
+          const belowCount = validRatios.filter(d => d.ratio <= latest.ratio).length;
+          const pct = Math.round((belowCount / validRatios.length) * 100);
+          const meanVal = validRatios.reduce((acc, d) => acc + d.ratio, 0) / validRatios.length;
+          document.getElementById('kpi-diff-sub').textContent = `区间均值 ${meanVal.toFixed(2)}x · 处于 ${pct}% 分位`;
+
+          let maxItem = validRatios[0];
+          let minItem = validRatios[0];
+          for (const item of validRatios) {
+            if (item.ratio > maxItem.ratio) maxItem = item;
+            if (item.ratio < minItem.ratio) minItem = item;
+          }
+          document.getElementById('kpi-ext-title').textContent = '所选区间比值极值';
+          document.getElementById('kpi-range-ext').textContent =
+            `高 ${maxItem.ratio.toFixed(2)}x / 低 ${minItem.ratio.toFixed(2)}x`;
+          document.getElementById('kpi-range-dates').textContent = `${maxItem.date} · ${minItem.date}`;
+        }
+      }
+    }
+
+    function renderChart() {
+      const data = getFilteredData(currentRange, currentMode);
+      updateKPIs(data);
+
+      const labels = data.map(d => d.date);
+      const datasets = [];
+
+      if (currentMode === 'diff') {
+        if (showSSE) {
+          datasets.push({
+            label: '上证指数 (000001.SS)',
+            data: data.map(d => d.sse),
+            borderColor: '#1B4F72',
+            backgroundColor: 'rgba(27, 79, 114, 0.08)',
+            borderWidth: 2,
+            pointRadius: 0,
+            pointHoverRadius: 5,
+            pointHoverBackgroundColor: '#1B4F72',
+            pointHoverBorderColor: '#ffffff',
+            pointHoverBorderWidth: 2,
+            tension: 0.1
+          });
+        }
+        if (showDiff) {
+          datasets.push({
+            label: '上证指数 − 创业板指 差额',
+            data: data.map(d => d.diff),
+            borderColor: '#D9534F',
+            backgroundColor: 'rgba(217, 83, 79, 0.08)',
+            borderWidth: 2,
+            pointRadius: 0,
+            pointHoverRadius: 5,
+            pointHoverBackgroundColor: '#D9534F',
+            pointHoverBorderColor: '#ffffff',
+            pointHoverBorderWidth: 2,
+            tension: 0.1,
+            spanGaps: false
+          });
+        }
+        if (showZero) {
+          datasets.push({
+            label: '差额 = 0 基准线',
+            data: data.map(() => 0),
+            borderColor: '#94a3b8',
+            borderWidth: 1.2,
+            borderDash: [5, 5],
+            pointRadius: 0,
+            pointHoverRadius: 0,
+            fill: false
+          });
+        }
+      } else {
+        const validRatios = data.filter(d => d.ratio !== null);
+        const meanRatio = validRatios.length
+          ? Number((validRatios.reduce((a, b) => a + b.ratio, 0) / validRatios.length).toFixed(4))
+          : 1.0;
+
+        datasets.push({
+          label: '上证指数 / 创业板指 比值',
+          data: data.map(d => d.ratio),
+          borderColor: '#0F766E',
+          backgroundColor: 'rgba(15, 118, 110, 0.08)',
+          borderWidth: 2.1,
+          pointRadius: 0,
+          pointHoverRadius: 5,
+          pointHoverBackgroundColor: '#0F766E',
+          pointHoverBorderColor: '#ffffff',
+          pointHoverBorderWidth: 2,
+          tension: 0.1,
+          fill: true
+        });
+
+        if (showRatioMean) {
+          datasets.push({
+            label: `区间均值 (${meanRatio.toFixed(2)}x)`,
+            data: data.map(() => meanRatio),
+            borderColor: '#D97706',
+            borderWidth: 1.5,
+            borderDash: [6, 4],
+            pointRadius: 0,
+            pointHoverRadius: 0,
+            fill: false
+          });
+        }
+
+        if (showRatioOne) {
+          datasets.push({
+            label: '比值 = 1.00x 基准线',
+            data: data.map(() => 1.0),
+            borderColor: '#94a3b8',
+            borderWidth: 1.2,
+            borderDash: [4, 4],
+            pointRadius: 0,
+            pointHoverRadius: 0,
+            fill: false
+          });
+        }
+      }
+
+      if (chartInstance) chartInstance.destroy();
+
+      const ctx = document.getElementById('indexChart').getContext('2d');
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: { labels, datasets },
+        plugins: [crosshairPlugin],
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              position: 'top',
+              align: 'end',
+              labels: {
+                usePointStyle: true,
+                pointStyle: 'line',
+                boxWidth: 20,
+                padding: 16,
+                color: '#334155',
+                font: { size: 12, weight: '500' },
+                filter: item => !item.text.includes('基准线')
+              }
+            },
+            tooltip: {
+              backgroundColor: 'rgba(15, 23, 42, 0.94)',
+              titleColor: '#f8fafc',
+              bodyColor: '#e2e8f0',
+              footerColor: '#94a3b8',
+              borderColor: 'rgba(148, 163, 184, 0.25)',
+              borderWidth: 1,
+              padding: 12,
+              cornerRadius: 10,
+              displayColors: true,
+              filter: item => !item.dataset.label.includes('基准线') && !item.dataset.label.includes('区间均值'),
+              callbacks: {
+                title(items) {
+                  return items.length ? `日期：${items[0].label}` : '';
+                },
+                label(ctx) {
+                  const val = ctx.parsed.y;
+                  if (val === null) return `${ctx.dataset.label}：—（尚未发布）`;
+                  if (currentMode === 'ratio') return ` ${ctx.dataset.label}：${val.toFixed(2)}x`;
+                  const isDiff = ctx.dataset.label.includes('差额');
+                  return ` ${ctx.dataset.label}：${fmtNum(val, isDiff)} 点`;
+                },
+                afterBody(items) {
+                  if (!items.length) return [];
+                  const row = data[items[0].dataIndex];
+                  if (currentMode === 'ratio') {
+                    return [
+                      `  上证指数：${fmtNum(row.sse)} 点`,
+                      `  创业板指：${fmtNum(row.cyb)} 点`,
+                      `  点位差额：${fmtNum(row.diff, true)} 点`
+                    ];
+                  }
+                  if (row.cyb !== null) {
+                    return [
+                      `  创业板指参考点位：${fmtNum(row.cyb)} 点`,
+                      `  上证/创业板比值：${row.ratio !== null ? row.ratio.toFixed(2) + 'x' : '—'}`
+                    ];
+                  }
+                  return ['  注：2010年6月前创业板指尚未发布'];
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: 'rgba(226, 232, 240, 0.5)', drawTicks: false },
+              ticks: {
+                maxTicksLimit: 11,
+                color: '#64748b',
+                font: { size: 11 },
+                callback(val) {
+                  const label = this.getLabelForValue(val);
+                  return label ? label.slice(0, 7) : '';
+                }
+              }
+            },
+            y: {
+              grid: { color: 'rgba(226, 232, 240, 0.7)' },
+              ticks: {
+                color: '#64748b',
+                font: { size: 11 },
+                callback(val) {
+                  return currentMode === 'ratio' ? `${val.toFixed(2)}x` : val.toLocaleString('zh-CN');
+                }
+              },
+              title: {
+                display: true,
+                text: currentMode === 'ratio' ? '上证 / 创业板比值 (倍)' : '指数点位 / 点位差额',
+                color: '#475569',
+                font: { size: 12, weight: '500' }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    async function loadDataAndInit() {
+      let meta = null;
+      let rawRecords = FALLBACK_RECORDS;
+      try {
+        const res = await fetch(`./data/indices.json?t=${Date.now()}`);
+        if (res.ok) {
+          const json = await res.json();
+          if (Array.isArray(json.records) && json.records.length > 0) {
+            rawRecords = json.records;
+            meta = json.meta || null;
+          }
+        }
+      } catch (err) {
+        console.warn('使用内置初始快照数据：', err);
+      }
+
+      fullData = enrichRecords(rawRecords);
+      const firstDate = fullData[0]?.date || '—';
+      const lastDate = fullData[fullData.length - 1]?.date || '—';
+      const updatedStr = meta?.updated_at ? ` · 最近更新：${meta.updated_at.slice(0, 16).replace('T', ' ')}` : '';
+      document.getElementById('subtitle-meta').textContent =
+        `${firstDate} 至 ${lastDate}（共 ${fullData.length} 个数据点）${updatedStr}`;
+      if (meta?.source) {
+        document.getElementById('footer-source').textContent = `数据来源：${meta.source}`;
+      }
+      renderChart();
+    }
+
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentMode = btn.dataset.mode;
+        document.querySelectorAll('.mode-btn').forEach(b => {
+          const active = b.dataset.mode === currentMode;
+          b.className = active
+            ? 'mode-btn tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-900 shadow-sm'
+            : 'mode-btn tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900';
+        });
+        document.getElementById('diff-toggles').classList.toggle('hidden', currentMode !== 'diff');
+        document.getElementById('ratio-toggles').classList.toggle('hidden', currentMode !== 'ratio');
+        renderChart();
+      });
+    });
+
+    document.querySelectorAll('.range-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentRange = btn.dataset.range;
+        document.querySelectorAll('.range-btn').forEach(b => {
+          const active = b.dataset.range === currentRange;
+          b.className = active
+            ? 'range-btn tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-900 text-white'
+            : 'range-btn tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 text-slate-600 hover:bg-slate-200';
+        });
+        renderChart();
+      });
+    });
+
+    document.getElementById('toggle-sse').addEventListener('change', e => { showSSE = e.target.checked; renderChart(); });
+    document.getElementById('toggle-diff').addEventListener('change', e => { showDiff = e.target.checked; renderChart(); });
+    document.getElementById('toggle-zero').addEventListener('change', e => { showZero = e.target.checked; renderChart(); });
+    document.getElementById('toggle-ratio-mean').addEventListener('change', e => { showRatioMean = e.target.checked; renderChart(); });
+    document.getElementById('toggle-ratio-one').addEventListener('change', e => { showRatioOne = e.target.checked; renderChart(); });
+
+    window.addEventListener('DOMContentLoaded', loadDataAndInit);
+  </script>
+</body>
+</html>
